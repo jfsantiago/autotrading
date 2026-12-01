@@ -83,6 +83,7 @@ def test_reconcile_records_stop_loss_close_when_tracked_long_now_flat():
         margin=50.0, opened_at=datetime.now(timezone.utc),
     )
     notify = MagicMock()
+    futures_client = MagicMock()
     with patch(
         "autotrading.reconciliation.fetch_all_tracked_positions", return_value={"BTC/USDT": tracked}
     ), \
@@ -90,8 +91,8 @@ def test_reconcile_records_stop_loss_close_when_tracked_long_now_flat():
          patch("autotrading.reconciliation.record_closed_trade") as mock_record, \
          patch("autotrading.reconciliation.untrack_position") as mock_untrack:
         reconcile_external_closes(
-            make_fake_secrets(), object(), make_fake_config(), ["BTC/USDT"], {"BTC/USDT": position},
-            notify,
+            make_fake_secrets(), futures_client, make_fake_config(), ["BTC/USDT"],
+            {"BTC/USDT": position}, notify,
         )
 
     mock_record.assert_called_once_with(
@@ -100,6 +101,9 @@ def test_reconcile_records_stop_loss_close_when_tracked_long_now_flat():
         margin=50.0,
     )
     mock_untrack.assert_called_once_with(make_fake_secrets(), "BTC/USDT")
+    futures_client.cancel_all_orders.assert_called_once_with(
+        "BTC/USDT:USDT", {"trigger": True}
+    )
     notify.assert_called_once()
     assert "STOP-LOSS" in notify.call_args.args[1]
 
@@ -113,6 +117,7 @@ def test_reconcile_records_take_profit_close_when_pnl_positive():
         margin=50.0, opened_at=datetime.now(timezone.utc),
     )
     notify = MagicMock()
+    futures_client = MagicMock()
     with patch(
         "autotrading.reconciliation.fetch_all_tracked_positions", return_value={"BTC/USDT": tracked}
     ), \
@@ -120,11 +125,14 @@ def test_reconcile_records_take_profit_close_when_pnl_positive():
          patch("autotrading.reconciliation.record_closed_trade") as mock_record, \
          patch("autotrading.reconciliation.untrack_position"):
         reconcile_external_closes(
-            make_fake_secrets(), object(), make_fake_config(), ["BTC/USDT"], {"BTC/USDT": position},
-            notify,
+            make_fake_secrets(), futures_client, make_fake_config(), ["BTC/USDT"],
+            {"BTC/USDT": position}, notify,
         )
 
     assert mock_record.call_args.kwargs["closed_via"] == "take_profit"
+    futures_client.cancel_all_orders.assert_called_once_with(
+        "BTC/USDT:USDT", {"trigger": True}
+    )
     assert "TAKE-PROFIT" in notify.call_args.args[1]
 
 
@@ -135,6 +143,7 @@ def test_reconcile_records_stop_loss_close_for_short():
         margin=50.0, opened_at=datetime.now(timezone.utc),
     )
     notify = MagicMock()
+    futures_client = MagicMock()
     with patch(
         "autotrading.reconciliation.fetch_all_tracked_positions", return_value={"ETH/USDT": tracked}
     ), \
@@ -142,12 +151,15 @@ def test_reconcile_records_stop_loss_close_for_short():
          patch("autotrading.reconciliation.record_closed_trade") as mock_record, \
          patch("autotrading.reconciliation.untrack_position"):
         reconcile_external_closes(
-            make_fake_secrets(), object(), make_fake_config(), ["ETH/USDT"], {"ETH/USDT": position},
-            notify,
+            make_fake_secrets(), futures_client, make_fake_config(), ["ETH/USDT"],
+            {"ETH/USDT": position}, notify,
         )
 
     assert mock_record.call_args.kwargs["exit_price"] == 3010.0
     assert mock_record.call_args.kwargs["closed_via"] == "stop_loss"
+    futures_client.cancel_all_orders.assert_called_once_with(
+        "ETH/USDT:USDT", {"trigger": True}
+    )
 
 
 def test_reconcile_leaves_tracked_when_no_realized_pnl_found():

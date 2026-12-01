@@ -98,5 +98,17 @@ def reconcile_external_closes(
             print(f"WARNING: failed to record external close for {symbol}: {exc}")
             continue
 
+        # Whichever of stop-loss/take-profit fired, its sibling bracket order
+        # is still resting on Binance (they aren't OCO-linked) with nothing
+        # left to reduce — left alone, it blocks prepare_symbol_for_trading's
+        # set_leverage/set_margin_mode on this symbol's next trade attempt
+        # (seen live as Binance error -4067). The position is already
+        # confirmed flat above, so cancelling every trigger order here is
+        # always safe, regardless of which bracket side actually closed it.
+        try:
+            futures_client.cancel_all_orders(futures_symbol, {"trigger": True})
+        except Exception as exc:
+            print(f"WARNING: failed to cancel orphaned bracket order for {symbol}: {exc}")
+
         label = "TAKE-PROFIT" if closed_via == "take_profit" else "STOP-LOSS"
         notify_fn(secrets, f"{symbol}: cerrado por {label} (automático), PnL {realized_pnl:+.4f}")
