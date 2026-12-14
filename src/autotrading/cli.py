@@ -313,7 +313,8 @@ def run_trade_command(args: argparse.Namespace) -> int:
         news_sentiment = snapshot.symbol_sentiments.get(symbol)
         decisions.append(
             decide_trade_action(
-                symbol, technical_signal, position, news_sentiment, config.decision.news_veto_threshold
+                symbol, technical_signal, position, news_sentiment, config.decision.news_veto_threshold,
+                long_disabled=symbol in config.long_disabled_symbols,
             )
         )
 

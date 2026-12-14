@@ -22,6 +22,7 @@ def make_fake_config():
         timeframe="1h",
         strategy_for_symbol=lambda s: "stable_trend",
         strategy_params={"stable_trend": {}},
+        long_disabled_symbols=[],
     )
 
 
@@ -128,6 +129,23 @@ def test_trade_with_confirm_closes_long_records_history(tmp_path):
                     "realized_pnl": 5.0,
                     "margin": None,
                 }
+
+    assert exit_code == 0
+
+
+def test_trade_with_confirm_skips_long_disabled_symbol(tmp_path):
+    patches = common_patches(tmp_path, flat_position=True)
+    long_disabled_config = make_fake_config()
+    long_disabled_config.long_disabled_symbols = ["BTC/USDT"]
+    with patch("autotrading.cli.load_config", return_value=long_disabled_config), \
+         patches[1], patches[2], patches[3], patches[4], patches[5], patches[6], patches[7], patches[8], patches[9], patches[10], patches[11]:
+        with patch("autotrading.cli.open_long") as mock_open_long:
+            with patch("autotrading.cli.make_futures_demo_client") as mock_make_client:
+                mock_make_client.return_value.fetch_balance.return_value = {"USDT": {"total": 1000.0}}
+                exit_code = main(
+                    ["trade", "--config", "fake.yaml", "--confirm", "--output", str(tmp_path)]
+                )
+            mock_open_long.assert_not_called()
 
     assert exit_code == 0
 

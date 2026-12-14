@@ -93,6 +93,7 @@ def decide_trade_action(
     position: PositionState,
     news_sentiment: SymbolSentiment | None,
     veto_threshold: float,
+    long_disabled: bool = False,
 ) -> TradeDecision:
     """Direction-aware decision for futures trading: combines the technical
     signal with the ACTUAL current position (never assumed — always fetched
@@ -106,6 +107,9 @@ def decide_trade_action(
       freshly-fetched flat state.
     - A signal that matches the current position, or HOLD, is a no-op.
     - Closing is never vetoed by news — reducing risk shouldn't be blocked.
+    - `long_disabled` blocks only opening a NEW long on this symbol (per-symbol,
+      set by `long_disabled_symbols` in config) — closing an existing short
+      via BUY is never blocked, same principle as the news veto.
     """
     score = news_sentiment.average_score if news_sentiment is not None else None
 
@@ -127,6 +131,11 @@ def decide_trade_action(
                 "BUY while short: closing short (never vetoed by news)",
             )
         # FLAT
+        if long_disabled:
+            return TradeDecision(
+                symbol, technical_signal, position.side, None, OrderAction.NONE,
+                "open long disabled: this symbol is long-disabled (poor historical long performance)",
+            )
         if score is not None and score < veto_threshold:
             return TradeDecision(
                 symbol, technical_signal, position.side, score, OrderAction.NONE,

@@ -80,3 +80,24 @@ def test_hold_is_always_noop():
     for side in PositionSide:
         result = decide_trade_action("BTC/USDT", Signal.HOLD, make_position(side), make_sentiment(-0.9), VETO_THRESHOLD)
         assert result.order_action == OrderAction.NONE
+
+
+def test_buy_flat_blocked_when_long_disabled():
+    result = decide_trade_action(
+        "BTC/USDT", Signal.BUY, make_position(PositionSide.FLAT), None, VETO_THRESHOLD, long_disabled=True
+    )
+    assert result.order_action == OrderAction.NONE
+
+
+def test_buy_while_short_still_closes_short_when_long_disabled():
+    result = decide_trade_action(
+        "BTC/USDT", Signal.BUY, make_position(PositionSide.SHORT), None, VETO_THRESHOLD, long_disabled=True
+    )
+    assert result.order_action == OrderAction.CLOSE_SHORT
+
+
+def test_sell_flat_still_opens_short_when_long_disabled():
+    result = decide_trade_action(
+        "BTC/USDT", Signal.SELL, make_position(PositionSide.FLAT), None, VETO_THRESHOLD, long_disabled=True
+    )
+    assert result.order_action == OrderAction.OPEN_SHORT

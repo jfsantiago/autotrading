@@ -151,6 +151,7 @@ class AppConfig:
     decision: DecisionConfig
     futures: FuturesConfig
     news: NewsConfig | None = None
+    long_disabled_symbols: list[str] = field(default_factory=list)
 
     @property
     def all_symbols(self) -> list[str]:
@@ -215,4 +216,5 @@ def load_config(path: str | Path) -> AppConfig:
             quote_currency=futures_raw.get("quote_currency", DEFAULT_FUTURES_QUOTE_CURRENCY),
         ),
         news=load_news_config(raw.get("news")),
+        long_disabled_symbols=list(risk.get("long_disabled_symbols") or []),
     )

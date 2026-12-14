@@ -71,6 +71,29 @@ def test_default_yaml_loads_end_to_end():
     assert len(config.all_symbols) > 0
 
 
+def test_long_disabled_symbols_defaults_to_empty(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text(MINIMAL_CONFIG)
+
+    config = load_config(path)
+
+    assert config.long_disabled_symbols == []
+
+
+def test_long_disabled_symbols_loaded_from_yaml(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text(
+        MINIMAL_CONFIG.replace(
+            "  fee_pct: 0.001",
+            '  fee_pct: 0.001\n  long_disabled_symbols: ["BTC/USDT"]',
+        )
+    )
+
+    config = load_config(path)
+
+    assert config.long_disabled_symbols == ["BTC/USDT"]
+
+
 def test_env_var_overrides_position_size_and_leverage(tmp_path, monkeypatch):
     path = tmp_path / "config.yaml"
     path.write_text(MINIMAL_CONFIG + "\nfutures:\n  leverage: 4\n")

@@ -37,6 +37,11 @@ risk:
   take_profit_margin_pct: 0.24
   max_concurrent_positions: 5
   fee_pct: 0.001
+  # Live data (72 closed trades, 23 nov - 13 dec): longs on these 5 symbols
+  # went 2/15 (13% win rate, -353.58 PnL) while shorts on the same symbols
+  # were near breakeven (47%, -80.53) — opening a long is blocked here, but
+  # shorts and closing an existing short both still work normally.
+  long_disabled_symbols: ["LINK/USDT", "XRP/USDT", "ETH/USDT", "BNB/USDT", "WIF/USDT"]
 
 output:
   dir: "results"
